@@ -314,28 +314,16 @@ static void
 local_do_shell(const char *args)
 {
 	int status;
-	char *shell;
 	pid_t pid;
 
 	if (!*args)
 		args = NULL;
 
-	if ((shell = getenv("SHELL")) == NULL || *shell == '\0')
-		shell = _PATH_BSHELL;
-
 	if ((pid = fork()) == -1)
 		fatal("Couldn't fork: %s", strerror(errno));
 
 	if (pid == 0) {
-		if (args) {
-			debug3("Executing %s -c \"%s\"", shell, args);
-			execl(shell, shell, "-c", args, (char *)NULL);
-		} else {
-			debug3("Executing %s", shell);
-			execl(shell, shell, (char *)NULL);
-		}
-		fprintf(stderr, "Couldn't execute \"%s\": %s\n", shell,
-		    strerror(errno));
+		exec_shell(args);
 		_exit(1);
 	}
 	while (waitpid(pid, &status, 0) == -1)

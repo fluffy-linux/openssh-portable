@@ -59,6 +59,7 @@ void	skip_space(char **);
 const char *strprefix(const char *, const char *, int);
 char	*strdelim(char **);
 char	*strdelimw(char **);
+void	 exec_shell(const char *);
 void	 stringlist_append(char ***listp, const char *s);
 void	 stringlist_free(char **list);
 int	 set_nonblock(int);

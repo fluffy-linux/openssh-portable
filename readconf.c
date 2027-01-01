@@ -529,10 +529,8 @@ execute_in_shell(const char *cmd)
 	pid_t pid;
 	int status;
 
-	if ((shell = getenv("SHELL")) == NULL)
-		shell = _PATH_BSHELL;
-
-	if (access(shell, X_OK) == -1) {
+	if ((shell = getenv("SHELL")) != NULL && *shell != '\0' &&
+	    access(shell, X_OK) == -1) {
 		fatal("Shell \"%s\" is not executable: %s",
 		    shell, strerror(errno));
 	}
@@ -541,19 +539,11 @@ execute_in_shell(const char *cmd)
 
 	/* Fork and execute the command. */
 	if ((pid = fork()) == 0) {
-		char *argv[4];
-
 		if (stdfd_devnull(1, 1, 0) == -1)
 			fatal_f("stdfd_devnull failed");
 		closefrom(STDERR_FILENO + 1);
 
-		argv[0] = shell;
-		argv[1] = "-c";
-		argv[2] = xstrdup(cmd);
-		argv[3] = NULL;
-
-		execv(argv[0], argv);
-		error("Unable to execute '%.100s': %s", cmd, strerror(errno));
+		exec_shell(cmd);
 		/* Die with signal to make this error apparent to parent. */
 		ssh_signal(SIGTERM, SIG_DFL);
 		kill(getpid(), SIGTERM);

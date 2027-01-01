@@ -146,10 +146,6 @@ ssh_proxy_fdpass_connect(struct ssh *ssh, const char *host,
 	char *command_string;
 	int sp[2], sock;
 	pid_t pid;
-	char *shell;
-
-	if ((shell = getenv("SHELL")) == NULL)
-		shell = _PATH_BSHELL;
 
 	if (socketpair(AF_UNIX, SOCK_STREAM, 0, sp) == -1)
 		fatal("Could not create socketpair to communicate with "
@@ -161,8 +157,6 @@ ssh_proxy_fdpass_connect(struct ssh *ssh, const char *host,
 
 	/* Fork and execute the proxy command. */
 	if ((pid = fork()) == 0) {
-		char *argv[10];
-
 		close(sp[1]);
 		/* Redirect stdin and stdout. */
 		if (sp[0] != 0) {
@@ -184,17 +178,11 @@ ssh_proxy_fdpass_connect(struct ssh *ssh, const char *host,
 		    options.control_persist && stdfd_devnull(0, 0, 1) == -1)
 			error_f("stdfd_devnull failed");
 
-		argv[0] = shell;
-		argv[1] = "-c";
-		argv[2] = command_string;
-		argv[3] = NULL;
-
 		/*
 		 * Execute the proxy command.
 		 * Note that we gave up any extra privileges above.
 		 */
-		execv(argv[0], argv);
-		perror(argv[0]);
+		exec_shell(command_string);
 		exit(1);
 	}
 	/* Parent. */
@@ -228,10 +216,6 @@ ssh_proxy_connect(struct ssh *ssh, const char *host, const char *host_arg,
 	char *command_string;
 	int pin[2], pout[2];
 	pid_t pid;
-	char *shell;
-
-	if ((shell = getenv("SHELL")) == NULL || *shell == '\0')
-		shell = _PATH_BSHELL;
 
 	/* Create pipes for communicating with the proxy. */
 	if (pipe(pin) == -1 || pipe(pout) == -1)
@@ -244,8 +228,6 @@ ssh_proxy_connect(struct ssh *ssh, const char *host, const char *host_arg,
 
 	/* Fork and execute the proxy command. */
 	if ((pid = fork()) == 0) {
-		char *argv[10];
-
 		/* Redirect stdin and stdout. */
 		close(pin[1]);
 		if (pin[0] != 0) {
@@ -267,18 +249,12 @@ ssh_proxy_connect(struct ssh *ssh, const char *host, const char *host_arg,
 		    options.control_persist && stdfd_devnull(0, 0, 1) == -1)
 			error_f("stdfd_devnull failed");
 
-		argv[0] = shell;
-		argv[1] = "-c";
-		argv[2] = command_string;
-		argv[3] = NULL;
-
 		/*
 		 * Execute the proxy command.  Note that we gave up any
 		 * extra privileges above.
 		 */
 		ssh_signal(SIGPIPE, SIG_DFL);
-		execv(argv[0], argv);
-		perror(argv[0]);
+		exec_shell(command_string);
 		exit(1);
 	}
 	/* Parent. */
@@ -1739,7 +1715,6 @@ warn_changed_key(struct sshkey *host_key)
 int
 ssh_local_cmd(const char *args)
 {
-	char *shell;
 	pid_t pid;
 	int status;
 	void (*osighand)(int);
@@ -1748,17 +1723,12 @@ ssh_local_cmd(const char *args)
 	    args == NULL || !*args)
 		return (1);
 
-	if ((shell = getenv("SHELL")) == NULL || *shell == '\0')
-		shell = _PATH_BSHELL;
-
 	osighand = ssh_signal(SIGCHLD, SIG_DFL);
 	pid = fork();
 	if (pid == 0) {
 		ssh_signal(SIGPIPE, SIG_DFL);
-		debug3("Executing %s -c \"%s\"", shell, args);
-		execl(shell, shell, "-c", args, (char *)NULL);
-		error("Couldn't execute %s -c \"%s\": %s",
-		    shell, args, strerror(errno));
+		debug3("Executing \"%s\"", args);
+		exec_shell(args);
 		_exit(1);
 	} else if (pid == -1)
 		fatal("fork failed: %.100s", strerror(errno));
