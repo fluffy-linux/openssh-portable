@@ -2958,7 +2958,8 @@ subprocess(const char *tag, const char *command,
 			_exit(1);
 		}
 		/* stdin is pointed to /dev/null at this point */
-		if ((flags & SSH_SUBPROCESS_STDOUT_DISCARD) != 0 &&
+		if ((flags & (SSH_SUBPROCESS_STDOUT_DISCARD |
+		    SSH_SUBPROCESS_STDERR_DISCARD)) != 0 &&
 		    dup2(STDIN_FILENO, STDERR_FILENO) == -1) {
 			error("%s: dup2: %s", tag, strerror(errno));
 			_exit(1);

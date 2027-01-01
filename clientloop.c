@@ -288,7 +288,11 @@ client_x11_get_proto(struct ssh *ssh, const char *display,
     const char *xauth_path, u_int trusted, u_int timeout,
     char **_proto, char **_data)
 {
-	char *cmd, line[512], xdisplay[512];
+	char line[512], xdisplay[512], seconds[16];
+	char *generate[] = { (char *)xauth_path, "-f", NULL, "generate", NULL,
+	    SSH_X11_PROTO, "untrusted", "timeout", seconds, NULL };
+	pid_t pid;
+	void (*osigchld)(int);
 	char xauthfile[PATH_MAX], xauthdir[PATH_MAX];
 	static char proto[512], data[512];
 	FILE *f;
@@ -350,12 +354,11 @@ client_x11_get_proto(struct ssh *ssh, const char *display,
 				return -1;
 			}
 
+			generate[2] = xauthfile;
+			generate[4] = (char *)display;
 			if (timeout == 0) {
 				/* auth doesn't time out */
-				xasprintf(&cmd, "%s -f %s generate %s %s "
-				    "untrusted 2>%s",
-				    xauth_path, xauthfile, display,
-				    SSH_X11_PROTO, _PATH_DEVNULL);
+				generate[7] = NULL;
 			} else {
 				/* Add some slack to requested expiry */
 				if (timeout < UINT_MAX - X11_TIMEOUT_SLACK)
@@ -365,13 +368,9 @@ client_x11_get_proto(struct ssh *ssh, const char *display,
 					/* Don't overflow on long timeouts */
 					x11_timeout_real = UINT_MAX;
 				}
-				xasprintf(&cmd, "%s -f %s generate %s %s "
-				    "untrusted timeout %u 2>%s",
-				    xauth_path, xauthfile, display,
-				    SSH_X11_PROTO, x11_timeout_real,
-				    _PATH_DEVNULL);
+				snprintf(seconds, sizeof(seconds), "%u",
+				    x11_timeout_real);
 			}
-			debug2_f("xauth command: %s", cmd);
 
 			if (timeout != 0 && x11_refuse_time == 0) {
 				now = monotime() + 1;
@@ -382,9 +381,19 @@ client_x11_get_proto(struct ssh *ssh, const char *display,
 				channel_set_x11_refuse_time(ssh,
 				    x11_refuse_time);
 			}
-			if (system(cmd) == 0)
+			/*
+			 * No shell: xauth needs none of it.  Its status is
+			 * for here, not for ssh's handler of SIGCHLD.
+			 */
+			osigchld = ssh_signal(SIGCHLD, SIG_DFL);
+			pid = subprocess("xauth", "xauth generate", 9,
+			    generate, NULL, SSH_SUBPROCESS_STDOUT_DISCARD |
+			    SSH_SUBPROCESS_UNSAFE_PATH |
+			    SSH_SUBPROCESS_PRESERVE_ENV, NULL, NULL, NULL);
+			if (pid != 0 && exited_cleanly(pid, "xauth",
+			    "xauth generate", 1) == 0)
 				generated = 1;
-			free(cmd);
+			ssh_signal(SIGCHLD, osigchld);
 		}
 
 		/*
@@ -393,20 +402,30 @@ client_x11_get_proto(struct ssh *ssh, const char *display,
 		 * above.
 		 */
 		if (trusted || generated) {
-			xasprintf(&cmd,
-			    "%s %s%s list %s 2>" _PATH_DEVNULL,
-			    xauth_path,
-			    generated ? "-f " : "" ,
-			    generated ? xauthfile : "",
-			    display);
-			debug2("x11_get_proto: %s", cmd);
-			f = popen(cmd, "r");
-			if (f && fgets(line, sizeof(line), f) &&
-			    sscanf(line, "%*s %511s %511s", proto, data) == 2)
-				got_data = 1;
-			if (f)
-				pclose(f);
-			free(cmd);
+			char *list[] = { (char *)xauth_path, "-f", xauthfile,
+			    "list", (char *)display, NULL };
+
+			if (!generated) {
+				list[1] = "list";
+				list[2] = (char *)display;
+				list[3] = NULL;
+			}
+			osigchld = ssh_signal(SIGCHLD, SIG_DFL);
+			pid = subprocess("xauth", "xauth list",
+			    generated ? 5 : 3, list, &f,
+			    SSH_SUBPROCESS_STDOUT_CAPTURE |
+			    SSH_SUBPROCESS_STDERR_DISCARD |
+			    SSH_SUBPROCESS_UNSAFE_PATH |
+			    SSH_SUBPROCESS_PRESERVE_ENV, NULL, NULL, NULL);
+			if (pid != 0) {
+				if (fgets(line, sizeof(line), f) &&
+				    sscanf(line, "%*s %511s %511s",
+				    proto, data) == 2)
+					got_data = 1;
+				fclose(f);
+				exited_cleanly(pid, "xauth", "xauth list", 1);
+			}
+			ssh_signal(SIGCHLD, osigchld);
 		}
 	}
 
