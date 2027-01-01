@@ -252,6 +252,10 @@ ssh_kex2(struct ssh *ssh, char *host, struct sockaddr_storage *hostaddr,
 		    port, cinfo);
 	}
 
+	if (options.compression && ssh_packet_compression_error() != NULL) {
+		error("No compression: %s", ssh_packet_compression_error());
+		options.compression = 0;
+	}
 	kex_proposal_populate_entries(ssh, myproposal,
 	    options.kex_algorithms, options.ciphers, options.macs,
 	    compression_alg_list(options.compression),

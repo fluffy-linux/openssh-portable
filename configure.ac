@@ -1576,7 +1576,7 @@ if test "x${zlib}" = "xno"; then
 	AC_MSG_RESULT([no])
 else
     saved_LIBS="$LIBS"
-    CHANNELLIBS="$CHANNELLIBS -lz"
+    dnl packet.c opens it: nothing links it
     AC_MSG_RESULT([yes])
     AC_DEFINE([WITH_ZLIB], [1], [Enable zlib])
     AC_CHECK_HEADER([zlib.h], ,[AC_MSG_ERROR([*** zlib.h missing - please install first or check config.log ***])])

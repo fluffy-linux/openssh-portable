@@ -71,7 +71,40 @@
 #endif
 
 #ifdef WITH_ZLIB
+/*
+ * Few connections are compressed: libz is opened by the first that is to
+ * be, or that is asked whether it can be (ssh_packet_compression_error).
+ */
+#include <dlfcn.h>
 #include <zlib.h>
+
+/* https://uapi-group.org/specifications/specs/elf_dlopen_metadata/ */
+#define ZLIB_SONAME	"libz.so.1"
+#define ZLIB_NOTE \
+	"[{\"feature\":\"zlib\"," \
+	"\"description\":\"Compress connections (ssh -C)\"," \
+	"\"priority\":\"recommended\",\"soname\":[\"" ZLIB_SONAME "\"]}]"
+static const struct {
+	u_int32_t namesz, descsz, type;
+	char vendor[4];
+	char json[sizeof(ZLIB_NOTE)];
+} zlib_note __attribute__((used, aligned(4), section(".note.dlopen"))) = {
+	4, sizeof(ZLIB_NOTE), 0x407c0c0a, "FDO", ZLIB_NOTE
+};
+
+#define ZLIB_SYMBOLS(_) \
+	_(deflateInit_) _(deflate) _(deflateEnd) \
+	_(inflateInit_) _(inflate) _(inflateEnd)
+#define ZLIB_DEFINE(symbol)	static __typeof__(symbol) *dl_ ## symbol;
+#define ZLIB_LOAD(symbol) \
+	|| (*(void **)&dl_ ## symbol = dlsym(lib, #symbol)) == NULL
+ZLIB_SYMBOLS(ZLIB_DEFINE)
+#define deflateInit_(...)	((*dl_deflateInit_)(__VA_ARGS__))
+#define deflate(...)		((*dl_deflate)(__VA_ARGS__))
+#define deflateEnd(...)		((*dl_deflateEnd)(__VA_ARGS__))
+#define inflateInit_(...)	((*dl_inflateInit_)(__VA_ARGS__))
+#define inflate(...)		((*dl_inflate)(__VA_ARGS__))
+#define inflateEnd(...)		((*dl_inflateEnd)(__VA_ARGS__))
 #endif
 
 #include "xmalloc.h"
@@ -802,10 +835,35 @@ ssh_packet_init_compression(struct ssh *ssh)
 	return 0;
 }
 
+/* Why a connection can't be compressed, or NULL if it can. */
+const char *
+ssh_packet_compression_error(void)
+{
+#ifdef WITH_ZLIB
+	static int tried;
+	static char reason[256];
+
+	if (!tried) {
+		void *lib = dlopen(ZLIB_SONAME, RTLD_NOW);
+
+		if (lib == NULL ZLIB_SYMBOLS(ZLIB_LOAD))
+			strlcpy(reason, dlerror(), sizeof(reason));
+		tried = 1;
+	}
+	return *reason != '\0' ? reason : NULL;
+#else
+	return "not built in";
+#endif
+}
+
 #ifdef WITH_ZLIB
 static int
 start_compression_out(struct ssh *ssh, int level)
 {
+	if (ssh_packet_compression_error() != NULL) {
+		error("Compression: %s", ssh_packet_compression_error());
+		return SSH_ERR_INTERNAL_ERROR;
+	}
 	if (level < 1 || level > 9)
 		return SSH_ERR_INVALID_ARGUMENT;
 	debug("Enabling compression at level %d.", level);
@@ -826,6 +884,10 @@ start_compression_out(struct ssh *ssh, int level)
 static int
 start_compression_in(struct ssh *ssh)
 {
+	if (ssh_packet_compression_error() != NULL) {
+		error("Compression: %s", ssh_packet_compression_error());
+		return SSH_ERR_INTERNAL_ERROR;
+	}
 	if (ssh->state->compression_in_started == 1)
 		inflateEnd(&ssh->state->compression_in_stream);
 	switch (inflateInit(&ssh->state->compression_in_stream)) {

@@ -180,6 +180,13 @@ privsep_child_demote(void)
 {
 	gid_t gidset[1];
 
+	/* Asked here: a library can't be opened in the sandbox. */
+	if (options.compression != COMP_NONE &&
+	    ssh_packet_compression_error() != NULL) {
+		debug("No compression: %s", ssh_packet_compression_error());
+		options.compression = COMP_NONE;
+	}
+
 #ifndef HAVE_PLEDGE
 	if ((box = ssh_sandbox_init(pmonitor)) == NULL)
 		fatal_f("ssh_sandbox_init failed");
