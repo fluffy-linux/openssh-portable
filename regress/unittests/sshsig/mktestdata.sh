@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 # $OpenBSD: mktestdata.sh,v 1.3 2026/06/14 04:08:06 djm Exp $
 
 NAMESPACE=unittest

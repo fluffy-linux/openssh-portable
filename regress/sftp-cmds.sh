@@ -14,7 +14,7 @@ if ! diff -N ${SRC}/sftp-cmds.sh ${SRC}/sftp-cmds.sh 2>/dev/null; then
 fi
 
 # test that these files are readable!
-for i in `(cd /bin;echo l*)`
+for i in `(cd /sw/coreutils/bin;echo l*)`
 do
 	if [ -r $i ]; then
 		GLOBFILES="$GLOBFILES $i"
@@ -120,9 +120,9 @@ cmp $DATA ${COPY}.dd/${DATANAME} || fail "corrupted copy after get"
 
 rm -rf ${COPY}.dd/*
 verbose "$tid: glob get to directory"
-echo "get /bin/l* ${COPY}.dd" | sftpserver || fail "get failed"
+echo "get /sw/coreutils/bin/l* ${COPY}.dd" | sftpserver || fail "get failed"
 for x in $GLOBFILES; do
-        cmp /bin/$x ${COPY}.dd/$x || fail "corrupted copy after get"
+        cmp /sw/coreutils/bin/$x ${COPY}.dd/$x || fail "corrupted copy after get"
 done
 
 rm -rf ${COPY}.dd/*
@@ -132,9 +132,9 @@ cmp $DATA ${COPY}.dd/${DATANAME} || fail "corrupted copy after get"
 
 rm -rf ${COPY}.dd/*
 verbose "$tid: glob get to local dir"
-printf "lcd ${COPY}.dd\nget /bin/l*\n" | sftpserver || fail "get failed"
+printf "lcd ${COPY}.dd\nget /sw/coreutils/bin/l*\n" | sftpserver || fail "get failed"
 for x in $GLOBFILES; do
-        cmp /bin/$x ${COPY}.dd/$x || fail "corrupted copy after get"
+        cmp /sw/coreutils/bin/$x ${COPY}.dd/$x || fail "corrupted copy after get"
 done
 
 forest
@@ -183,9 +183,9 @@ cmp $DATA ${COPY}.dd/${DATANAME} || fail "corrupted copy after put"
 
 rm -rf ${COPY}.dd/*
 verbose "$tid: glob put to directory"
-echo "put /bin/l? ${COPY}.dd" | sftpserver || fail "put failed"
+echo "put /sw/coreutils/bin/l? ${COPY}.dd" | sftpserver || fail "put failed"
 for x in $GLOBFILES; do
-	cmp /bin/$x ${COPY}.dd/$x || fail "corrupted copy after put"
+	cmp /sw/coreutils/bin/$x ${COPY}.dd/$x || fail "corrupted copy after put"
 done
 
 rm -rf ${COPY}.dd/*
@@ -195,9 +195,9 @@ cmp $DATA ${COPY}.dd/${DATANAME} || fail "corrupted copy after put"
 
 rm -rf ${COPY}.dd/*
 verbose "$tid: glob put to local dir"
-printf "cd ${COPY}.dd\nput /bin/l*\n" | sftpserver || fail "put failed"
+printf "cd ${COPY}.dd\nput /sw/coreutils/bin/l*\n" | sftpserver || fail "put failed"
 for x in $GLOBFILES; do
-        cmp /bin/$x ${COPY}.dd/$x || fail "corrupted copy after put"
+        cmp /sw/coreutils/bin/$x ${COPY}.dd/$x || fail "corrupted copy after put"
 done
 
 forest

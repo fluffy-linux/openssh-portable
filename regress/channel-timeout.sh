@@ -126,7 +126,7 @@ fi
 
 # Set up a "slow sftp server" that sleeps before executing the real one.
 cat > $OBJ/slow-sftp-server.sh << _EOF
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 sleep 5
 $SFTPSERVER

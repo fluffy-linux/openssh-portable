@@ -3,7 +3,7 @@
 
 tid="local and remote forwarding"
 
-DATA=/bin/ls${EXEEXT}
+DATA=/sw/coreutils/bin/ls${EXEEXT}
 
 start_sshd
 

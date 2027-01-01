@@ -115,7 +115,7 @@ DROPBEARKEY=/usr/local/bin/dropbearkey
 DROPBEARCONVERT=/usr/local/bin/dropbearconvert
 
 # So we can override this in Portable.
-TEST_SHELL="${TEST_SHELL:-/bin/sh}"
+TEST_SHELL="${TEST_SHELL:-/sw/bash/bin/sh}"
 
 # Tools used by multiple tests
 NC=$OBJ/netcat
@@ -260,7 +260,7 @@ if [ "x$USE_VALGRIND" != "x" ]; then
 		SFTP="$VG --log-file=${VG_LOG}sftp.%p ${SFTP}"
 		SCP="$VG --log-file=${VG_LOG}scp.%p $SCP"
 		cat > $OBJ/valgrind-sftp-server.sh << EOF
-#!/bin/sh
+#!/sw/bash/bin/sh
 exec $VG --log-file=${VG_LOG}sftp-server.%p $SFTPSERVER "\$@"
 EOF
 		chmod a+rx $OBJ/valgrind-sftp-server.sh
@@ -327,7 +327,7 @@ fi
 SSHLOGWRAP=$OBJ/ssh-log-wrapper.sh
 rm -f ${SSHLOGWRAP}
 cat >$SSHLOGWRAP <<EOD
-#!/bin/sh
+#!/sw/bash/bin/sh
 timestamp="\`$OBJ/timestamp\`"
 logfile="${TEST_SSH_LOGDIR}/\${timestamp}.ssh.\$\$.log"
 echo "Executing: ${SSH} \$@" log \${logfile} >>$TEST_REGRESS_LOGFILE
@@ -346,7 +346,7 @@ SSH="$SSHLOGWRAP"
 SSHDLOGWRAP=$OBJ/sshd-log-wrapper.sh
 rm -f ${SSHDLOGWRAP}
 cat >$SSHDLOGWRAP <<EOD
-#!/bin/sh
+#!/sw/bash/bin/sh
 timestamp="\`$OBJ/timestamp\`"
 logfile="${TEST_SSH_LOGDIR}/\${timestamp}.sshd.\$\$.log"
 rm -f $TEST_SSHD_LOGFILE
@@ -891,7 +891,7 @@ fi
 ${SSHD} -t -f $OBJ/sshd_proxy	|| fatal "sshd_proxy broken"
 
 # extract proxycommand into separate shell script for use by Dropbear.
-echo '#!/bin/sh' >$OBJ/ssh_proxy.sh
+echo '#!/sw/bash/bin/sh' >$OBJ/ssh_proxy.sh
 awk '/^proxycommand/' $OBJ/ssh_proxy | sed 's/^proxycommand//' \
    >>$OBJ/ssh_proxy.sh
 chmod a+x $OBJ/ssh_proxy.sh
@@ -1015,13 +1015,13 @@ EOF
 	# Prepare some askpass scripts to load PINs.
 	PIN_SH=$SSH_SOFTHSM_DIR/pin.sh
 	cat > $PIN_SH << EOF
-#!/bin/sh
+#!/sw/bash/bin/sh
 echo "${TEST_SSH_PIN}"
 EOF
 	chmod 0700 "$PIN_SH"
 	WRONGPIN_SH=$SSH_SOFTHSM_DIR/wrongpin.sh
 	cat > $WRONGPIN_SH << EOF
-#!/bin/sh
+#!/sw/bash/bin/sh
 echo "0000"
 EOF
 	chmod 0700 "$WRONGPIN_SH"

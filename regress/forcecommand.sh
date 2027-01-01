@@ -57,7 +57,7 @@ echo "@get $OBJ/ssh_proxy $OBJ/ssh_proxy.tmp" | \
 
 trace "force command to sftpserver"
 grep -vi subsystem $OBJ/sshd_proxy_bak > $OBJ/sshd_proxy
-echo "Subsystem sftp /bin/false" >> $OBJ/sshd_proxy
+echo "Subsystem sftp /sw/coreutils/bin/false" >> $OBJ/sshd_proxy
 echo "ForceCommand ${SFTPSERVER}" >> $OBJ/sshd_proxy
 rm -f $OBJ/ssh_proxy.tmp
 echo "@get $OBJ/ssh_proxy $OBJ/ssh_proxy.tmp" | \

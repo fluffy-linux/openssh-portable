@@ -85,7 +85,7 @@ done
 
 trace "prepare authorized_keys"
 cat >> $OBJ/command << EOF
-#!/bin/sh
+#!/sw/bash/bin/sh
 echo USERAUTH
 cat \$SSH_USER_AUTH
 echo AGENT

@@ -8,7 +8,7 @@ CLIENT_LOG=${OBJ}/sftp.log
 TEST_SFTP_SERVER=${OBJ}/sftp-server.sh
 
 prepare_server() {
-	printf "#!/bin/sh\nexec $SFTPSERVER -el debug3 $* 2>$SERVER_LOG\n" \
+	printf "#!/sw/bash/bin/sh\nexec $SFTPSERVER -el debug3 $* 2>$SERVER_LOG\n" \
 	> $TEST_SFTP_SERVER
 	chmod a+x $TEST_SFTP_SERVER
 }

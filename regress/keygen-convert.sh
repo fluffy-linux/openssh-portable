@@ -4,7 +4,7 @@
 tid="convert keys"
 
 cat > $OBJ/askpass <<EOD
-#!/bin/sh
+#!/sw/bash/bin/sh
 echo hunter2
 EOD
 chmod u+x $OBJ/askpass

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 set -e
 mkdir -p sntrup761_dec_fuzzing sntrup761_enc_fuzzing

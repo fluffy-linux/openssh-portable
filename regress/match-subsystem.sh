@@ -22,15 +22,15 @@ try_subsystem() {
 # Simple case: subsystem in main config.
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
-Subsystem xxx /bin/sh -c "exit 23"
+Subsystem xxx /sw/bash/bin/sh -c "exit 23"
 _EOF
 try_subsystem "main config" xxx 23
 
 # No clobber in main config.
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
-Subsystem xxx /bin/sh -c "exit 23"
-Subsystem xxx /bin/sh -c "exit 24"
+Subsystem xxx /sw/bash/bin/sh -c "exit 23"
+Subsystem xxx /sw/bash/bin/sh -c "exit 24"
 _EOF
 try_subsystem "main config no clobber" xxx 23
 
@@ -38,7 +38,7 @@ try_subsystem "main config no clobber" xxx 23
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
 Match all
-Subsystem xxx /bin/sh -c "exit 21"
+Subsystem xxx /sw/bash/bin/sh -c "exit 21"
 _EOF
 try_subsystem "match all" xxx 21
 
@@ -46,8 +46,8 @@ try_subsystem "match all" xxx 21
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
 Match all
-Subsystem xxx /bin/sh -c "exit 21"
-Subsystem xxx /bin/sh -c "exit 24"
+Subsystem xxx /sw/bash/bin/sh -c "exit 21"
+Subsystem xxx /sw/bash/bin/sh -c "exit 24"
 _EOF
 try_subsystem "match all no clobber" xxx 21
 
@@ -55,7 +55,7 @@ try_subsystem "match all no clobber" xxx 21
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
 Match user *
-Subsystem xxx /bin/sh -c "exit 20"
+Subsystem xxx /sw/bash/bin/sh -c "exit 20"
 _EOF
 try_subsystem "match user" xxx 20
 
@@ -63,28 +63,28 @@ try_subsystem "match user" xxx 20
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
 Match user *
-Subsystem xxx /bin/sh -c "exit 20"
-Subsystem xxx /bin/sh -c "exit 24"
+Subsystem xxx /sw/bash/bin/sh -c "exit 20"
+Subsystem xxx /sw/bash/bin/sh -c "exit 24"
 Match all
-Subsystem xxx /bin/sh -c "exit 24"
+Subsystem xxx /sw/bash/bin/sh -c "exit 24"
 _EOF
 try_subsystem "match user no clobber" xxx 20
 
 # Override main with match all
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
-Subsystem xxx /bin/sh -c "exit 23"
+Subsystem xxx /sw/bash/bin/sh -c "exit 23"
 Match all
-Subsystem xxx /bin/sh -c "exit 19"
+Subsystem xxx /sw/bash/bin/sh -c "exit 19"
 _EOF
 try_subsystem "match all override" xxx 19
 
 # Override main with match user
 cp $OBJ/sshd_proxy_bak $OBJ/sshd_proxy
 cat >> $OBJ/sshd_proxy << _EOF
-Subsystem xxx /bin/sh -c "exit 23"
+Subsystem xxx /sw/bash/bin/sh -c "exit 23"
 Match user *
-Subsystem xxx /bin/sh -c "exit 18"
+Subsystem xxx /sw/bash/bin/sh -c "exit 18"
 _EOF
 try_subsystem "match user override" xxx 18
 

@@ -318,7 +318,7 @@ restore_privatekeys
 prepare_multihop_script() {
 	MULTIHOP_RUN=$OBJ/command
 	cat << _EOF > $MULTIHOP_RUN
-#!/bin/sh
+#!/sw/bash/bin/sh
 #set -x
 me="\$1" ; shift
 next="\$1"
