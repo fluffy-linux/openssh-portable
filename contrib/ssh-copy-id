@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/bash
 
 # Copyright (c) 1999-2025 Philip Hands <phil@hands.com>
 #               2025 Denis Ovsienko <denis@ovsienko.info>
